@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { SentIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, DiamondIcon, SentIcon } from "@hugeicons/core-free-icons";
 import { cn } from "~/lib/utils";
 
 interface ChatInputProps {
@@ -15,7 +15,7 @@ interface ChatInputProps {
 export function ChatInput({
   onSend,
   disabled = false,
-  placeholder = "Message ChatGPT...",
+  placeholder = "Ask anything",
 }: ChatInputProps) {
   const [message, setMessage] = useState("");
 
@@ -28,10 +28,13 @@ export function ChatInput({
   };
 
   return (
-    <div className="border-t border-border bg-background p-4">
+    <div className="bg-background p-4">
       <form onSubmit={handleSubmit} className="mx-auto max-w-3xl">
-        <div className="relative flex items-end gap-2">
-          <div className="relative flex-1">
+        <label className="block text-sm font-medium text-foreground mb-2">
+          Prompt Form
+        </label>
+        <div className="relative rounded-lg border-2 border-dashed border-border bg-background p-4">
+          <div className="relative">
             <Textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -43,30 +46,40 @@ export function ChatInput({
                   handleSubmit(e);
                 }
               }}
-              className="min-h-[52px] max-h-[200px] resize-none pr-12"
-              rows={1}
+              className="min-h-[120px] max-h-[300px] resize-none border-0 bg-transparent p-0 text-base focus-visible:ring-0 focus-visible:ring-offset-0"
+              rows={4}
             />
-            <div className="absolute bottom-2 right-2 flex items-center gap-1">
-              <span className="text-xs text-muted-foreground">
-                {message.length > 0 && `${message.length} chars`}
-              </span>
+            <div className="absolute bottom-0 left-0 flex items-center gap-2">
+              <button
+                type="button"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Add attachment"
+              >
+                <HugeiconsIcon icon={Add01Icon} size={20} />
+              </button>
+            </div>
+            <div className="absolute bottom-0 right-0 flex items-center gap-2">
+              <button
+                type="button"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Options"
+              >
+                <HugeiconsIcon icon={DiamondIcon} size={20} />
+              </button>
+              <Button
+                type="submit"
+                disabled={!message.trim() || disabled}
+                size="icon"
+                className={cn(
+                  "h-8 w-8 rounded-full bg-foreground text-background hover:bg-foreground/90",
+                  !message.trim() && "opacity-50"
+                )}
+              >
+                <HugeiconsIcon icon={SentIcon} size={16} />
+              </Button>
             </div>
           </div>
-          <Button
-            type="submit"
-            disabled={!message.trim() || disabled}
-            size="icon"
-            className={cn(
-              "h-[52px] w-[52px] shrink-0",
-              !message.trim() && "opacity-50"
-            )}
-          >
-            <HugeiconsIcon icon={SentIcon} size={20} />
-          </Button>
         </div>
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          ChatGPT can make mistakes. Check important info.
-        </p>
       </form>
     </div>
   );
