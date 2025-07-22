@@ -1,13 +1,13 @@
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
+import { ChatLayout } from "../components/chat-layout";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "ChatGPT - AI Assistant" },
+    { name: "description", content: "Chat with AI Assistant" },
   ];
 }
 
 export default function Home() {
-  return <Welcome />;
+  return <ChatLayout />;
 }
