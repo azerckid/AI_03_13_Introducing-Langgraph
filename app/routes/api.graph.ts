@@ -10,13 +10,14 @@ import { runFirstGraph } from "~/lib/langgraph/first-graph";
  * 
  * Request body:
  * {
- *   "hello": "initial message"
+ *   "hello": "initial message",
+ *   "isProcessed": false (optional, default: false)
  * }
  */
 export async function action({ request }: Route.ActionArgs) {
     try {
         const body = await request.json();
-        const { hello } = body;
+        const { hello, isProcessed } = body;
 
         if (!hello || typeof hello !== "string") {
             return new Response(
@@ -28,8 +29,11 @@ export async function action({ request }: Route.ActionArgs) {
             );
         }
 
-        // 그래프 실행
-        const result = await runFirstGraph({ hello });
+        // 그래프 실행 (isProcessed는 선택적)
+        const result = await runFirstGraph({
+            hello,
+            isProcessed: isProcessed ?? false
+        });
 
         return new Response(
             JSON.stringify({
@@ -69,9 +73,11 @@ export async function loader() {
                 endpoint: "/api/graph",
                 body: {
                     hello: "string (required)",
+                    isProcessed: "boolean (optional, default: false)",
                 },
                 example: {
                     hello: "Hello, LangGraph!",
+                    isProcessed: false,
                 },
             },
         }),

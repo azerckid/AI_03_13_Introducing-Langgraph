@@ -7,6 +7,10 @@
  * - State(TypedDict) with hello: str
  * - node_one, node_two, node_three 함수
  * - START -> node_one -> node_two -> node_three -> END
+ * 
+ * 13.2 Graph State 업데이트:
+ * - 각 노드가 상태를 수정하여 전달
+ * - 상태가 그래프를 통해 변경되는 과정 시연
  */
 
 import { StateGraph, START, END, Annotation } from "@langchain/langgraph";
@@ -17,6 +21,7 @@ import { StateGraph, START, END, Annotation } from "@langchain/langgraph";
  */
 export interface State {
   hello: string;
+  isProcessed: boolean; // boolean 필드 추가
 }
 
 /**
@@ -25,25 +30,44 @@ export interface State {
  */
 export const StateAnnotation = Annotation.Root({
   hello: Annotation<string>,
+  isProcessed: Annotation<boolean>, // boolean 필드 추가
 });
 
 /**
  * 노드 함수들
- * Python의 node_one, node_two, node_three와 동일
+ * Graph State: 각 노드가 상태를 수정하여 다음 노드로 전달
  */
 export function nodeOne(state: typeof StateAnnotation.State) {
-  console.log("node_one");
-  return state; // 상태를 그대로 반환 (변경 없음)
+  console.log("node_one - 입력:", state.hello, "isProcessed:", state.isProcessed);
+  // 상태 수정: " [node_one 처리됨]" 추가 및 isProcessed를 true로 변경
+  const updatedHello = `${state.hello} [node_one 처리됨]`;
+  console.log("node_one - 출력:", updatedHello, "isProcessed: true");
+  return {
+    hello: updatedHello,
+    isProcessed: true // boolean 필드 수정
+  };
 }
 
 export function nodeTwo(state: typeof StateAnnotation.State) {
-  console.log("node_two");
-  return state;
+  console.log("node_two - 입력:", state.hello, "isProcessed:", state.isProcessed);
+  // 상태 수정: " [node_two 처리됨]" 추가
+  const updatedHello = `${state.hello} [node_two 처리됨]`;
+  console.log("node_two - 출력:", updatedHello, "isProcessed:", state.isProcessed);
+  return {
+    hello: updatedHello,
+    isProcessed: state.isProcessed // boolean 필드 유지 (또는 필요시 수정)
+  };
 }
 
 export function nodeThree(state: typeof StateAnnotation.State) {
-  console.log("node_three");
-  return state;
+  console.log("node_three - 입력:", state.hello, "isProcessed:", state.isProcessed);
+  // 상태 수정: " [node_three 처리됨]" 추가
+  const updatedHello = `${state.hello} [node_three 처리됨]`;
+  console.log("node_three - 출력:", updatedHello, "isProcessed:", state.isProcessed);
+  return {
+    hello: updatedHello,
+    isProcessed: state.isProcessed // boolean 필드 유지
+  };
 }
 
 /**
@@ -68,9 +92,14 @@ export function createFirstGraph() {
  * 그래프 실행 함수
  * 서버에서 호출할 수 있도록 export
  */
-export async function runFirstGraph(initialState: { hello: string }) {
+export async function runFirstGraph(initialState: { hello: string; isProcessed?: boolean }) {
   const graph = createFirstGraph();
-  const result = await graph.invoke(initialState);
+  // isProcessed가 제공되지 않으면 기본값 false로 설정
+  const state = {
+    hello: initialState.hello,
+    isProcessed: initialState.isProcessed ?? false,
+  };
+  const result = await graph.invoke(state);
   return result;
 }
 
