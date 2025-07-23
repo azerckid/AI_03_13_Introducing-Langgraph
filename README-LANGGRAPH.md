@@ -94,14 +94,62 @@ workflow.addConditionalEdges(
 );
 ```
 
+## 서버 사이드 실행
+
+Python 코드가 TypeScript로 변환되어 서버 사이드에서 실행됩니다.
+
+### API 엔드포인트
+
+**POST `/api/graph`** - 첫 번째 그래프 실행
+
+```bash
+curl -X POST http://localhost:5173/api/graph \
+  -H "Content-Type: application/json" \
+  -d '{"hello": "Hello, LangGraph!"}'
+```
+
+**GET `/api/graph`** - API 사용법 확인
+
+```bash
+curl http://localhost:5173/api/graph
+```
+
+### 프론트엔드에서 사용
+
+`home.tsx`에서 API를 호출할 수 있습니다:
+
+```typescript
+// app/routes/home.tsx에서
+const response = await fetch("/api/graph", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ hello: "Hello from frontend!" }),
+});
+const data = await response.json();
+```
+
+### 환경 변수 설정
+
+프로젝트 루트에 `.env` 파일을 생성하세요:
+
+```env
+# OpenAI API Key (필요한 경우)
+OPENAI_API_KEY=your-api-key-here
+
+# 기타 환경 변수
+NODE_ENV=development
+```
+
 ## 다음 단계
 
-1. Python 코드를 제공해주시면 TypeScript로 변환하겠습니다.
-2. `app/lib/langgraph.ts` 파일을 참고하여 그래프를 구성하세요.
-3. 환경 변수는 `.env` 파일에 설정하세요 (Python의 `.env`와 동일).
+1. ✅ Python 코드를 TypeScript로 변환 완료 (`app/lib/langgraph/first-graph.ts`)
+2. ✅ 서버 사이드 API 라우트 생성 완료 (`app/routes/api.graph.ts`)
+3. `home.tsx`에서 API를 호출하여 프론트엔드와 연동
+4. 추가 Python 코드가 있으면 계속 변환 가능
 
 ## 참고 자료
 
 - [LangGraph.js 공식 문서](https://github.com/langchain-ai/langgraphjs)
 - [LangGraph.js 예제](https://github.com/langchain-ai/langgraphjs/tree/main/examples)
+- [React Router v7 문서](https://reactrouter.com/)
 
