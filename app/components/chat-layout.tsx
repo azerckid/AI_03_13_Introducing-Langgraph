@@ -28,16 +28,17 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
     initialConversations.length > 0
       ? initialConversations
       : [
-          {
-            id: "1",
-            title: "New Conversation",
-            messages: [],
-          },
-        ]
+        {
+          id: "1",
+          title: "New Conversation",
+          messages: [],
+        },
+      ]
   );
   const [selectedId, setSelectedId] = useState<string>(
     conversations[0]?.id || "1"
   );
+  const [isLoading, setIsLoading] = useState(false);
 
   const selectedConversation = conversations.find((c) => c.id === selectedId);
 
@@ -64,8 +65,10 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
     }
   };
 
-  const handleSend = (content: string) => {
-    if (!selectedConversation) return;
+  const handleSend = async (content: string) => {
+    if (!selectedConversation || isLoading) return;
+
+    setIsLoading(true);
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -73,34 +76,6 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
       content,
       timestamp: new Date().toLocaleTimeString(),
     };
-
-    // Simulate AI response
-    setTimeout(() => {
-      const aiMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content: `This is a simulated response to: "${content}". In a real implementation, this would be connected to an AI API.`,
-        timestamp: new Date().toLocaleTimeString(),
-      };
-
-      setConversations(
-        conversations.map((conv) => {
-          if (conv.id === selectedId) {
-            const updatedMessages = [...conv.messages, userMessage, aiMessage];
-            return {
-              ...conv,
-              messages: updatedMessages,
-              title:
-                conv.title === "New Conversation"
-                  ? content.slice(0, 50)
-                  : conv.title,
-              lastMessage: aiMessage.content.slice(0, 50),
-            };
-          }
-          return conv;
-        })
-      );
-    }, 500);
 
     // Add user message immediately
     setConversations(
@@ -118,6 +93,98 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
         return conv;
       })
     );
+
+    // Call LangGraph API
+    try {
+      console.log("Calling API with:", { hello: content });
+      const response = await fetch("/api/graph", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          hello: content,
+        }),
+      });
+
+      console.log("API Response status:", response.status);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log("API Response data:", data);
+
+      if (data.success && data.result) {
+        const result = data.result;
+        const aiMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content: `**결과:**\n- hello: ${result.hello}\n- isProcessed: ${result.isProcessed}`,
+          timestamp: new Date().toLocaleTimeString(),
+        };
+
+        setConversations(
+          conversations.map((conv) => {
+            if (conv.id === selectedId) {
+              const updatedMessages = [...conv.messages, userMessage, aiMessage];
+              return {
+                ...conv,
+                messages: updatedMessages,
+                title:
+                  conv.title === "New Conversation"
+                    ? content.slice(0, 50)
+                    : conv.title,
+                lastMessage: aiMessage.content.slice(0, 50),
+              };
+            }
+            return conv;
+          })
+        );
+      } else {
+        // Error handling
+        const errorMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content: `오류 발생: ${data.error || "알 수 없는 오류"}`,
+          timestamp: new Date().toLocaleTimeString(),
+        };
+
+        setConversations(
+          conversations.map((conv) => {
+            if (conv.id === selectedId) {
+              return {
+                ...conv,
+                messages: [...conv.messages, userMessage, errorMessage],
+              };
+            }
+            return conv;
+          })
+        );
+      }
+    } catch (error) {
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: `네트워크 오류: ${error instanceof Error ? error.message : "알 수 없는 오류"}`,
+        timestamp: new Date().toLocaleTimeString(),
+      };
+
+      setConversations(
+        conversations.map((conv) => {
+          if (conv.id === selectedId) {
+            return {
+              ...conv,
+              messages: [...conv.messages, userMessage, errorMessage],
+            };
+          }
+          return conv;
+        })
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -157,7 +224,7 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
                 </div>
               )}
             </div>
-            <ChatInput onSend={handleSend} />
+            <ChatInput onSend={handleSend} disabled={isLoading} />
           </>
         ) : (
           <div className="flex h-full items-center justify-center">
