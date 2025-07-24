@@ -3,6 +3,7 @@ import { ChatSidebar } from "~/components/chat-sidebar";
 import { ChatMessage } from "~/components/chat-message";
 import { ChatInput } from "~/components/chat-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { useLangGraphApi, formatApiResponse, type ApiType } from "~/hooks/use-langgraph-api";
 import { cn } from "~/lib/utils";
 
 interface Message {
@@ -39,8 +40,8 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
   const [selectedId, setSelectedId] = useState<string>(
     conversations[0]?.id || "1"
   );
-  const [isLoading, setIsLoading] = useState(false);
-  const [selectedApi, setSelectedApi] = useState<"graph" | "statescheme">("graph");
+  const [selectedApi, setSelectedApi] = useState<ApiType>("graph");
+  const { isLoading, callApi } = useLangGraphApi();
 
   const selectedConversation = conversations.find((c) => c.id === selectedId);
 
@@ -70,8 +71,6 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
   const handleSend = async (content: string) => {
     if (!selectedConversation || isLoading) return;
 
-    setIsLoading(true);
-
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
@@ -97,90 +96,40 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
     );
 
     // Call LangGraph API
-    try {
-      const apiEndpoint = selectedApi === "graph" ? "/api/graph" : "/api/statescheme";
-      console.log(`Calling ${apiEndpoint} with:`, { hello: content });
-      const response = await fetch(apiEndpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          hello: content,
-        }),
-      });
+    const data = await callApi(content, selectedApi);
 
-      console.log("API Response status:", response.status);
+    if (data.success && data.result) {
+      const contentText = formatApiResponse(data.result, selectedApi);
+      const aiMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: contentText,
+        timestamp: new Date().toLocaleTimeString(),
+      };
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      console.log("API Response data:", data);
-
-      if (data.success && data.result) {
-        const result = data.result;
-        let contentText = "";
-
-        if (selectedApi === "graph") {
-          // first-graph 결과
-          contentText = `**결과 (first-graph):**\n- hello: ${result.hello}\n- isProcessed: ${result.isProcessed}`;
-        } else {
-          // statescheme 결과
-          contentText = `**결과 (statescheme):**\n- bye: ${result.bye}`;
-        }
-
-        const aiMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: contentText,
-          timestamp: new Date().toLocaleTimeString(),
-        };
-
-        setConversations(
-          conversations.map((conv) => {
-            if (conv.id === selectedId) {
-              const updatedMessages = [...conv.messages, userMessage, aiMessage];
-              return {
-                ...conv,
-                messages: updatedMessages,
-                title:
-                  conv.title === "New Conversation"
-                    ? content.slice(0, 50)
-                    : conv.title,
-                lastMessage: aiMessage.content.slice(0, 50),
-              };
-            }
-            return conv;
-          })
-        );
-      } else {
-        // Error handling
-        const errorMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: `오류 발생: ${data.error || "알 수 없는 오류"}`,
-          timestamp: new Date().toLocaleTimeString(),
-        };
-
-        setConversations(
-          conversations.map((conv) => {
-            if (conv.id === selectedId) {
-              return {
-                ...conv,
-                messages: [...conv.messages, userMessage, errorMessage],
-              };
-            }
-            return conv;
-          })
-        );
-      }
-    } catch (error) {
+      setConversations(
+        conversations.map((conv) => {
+          if (conv.id === selectedId) {
+            const updatedMessages = [...conv.messages, userMessage, aiMessage];
+            return {
+              ...conv,
+              messages: updatedMessages,
+              title:
+                conv.title === "New Conversation"
+                  ? content.slice(0, 50)
+                  : conv.title,
+              lastMessage: aiMessage.content.slice(0, 50),
+            };
+          }
+          return conv;
+        })
+      );
+    } else {
+      // Error handling
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: `네트워크 오류: ${error instanceof Error ? error.message : "알 수 없는 오류"}`,
+        content: `오류 발생: ${data.error || "알 수 없는 오류"}`,
         timestamp: new Date().toLocaleTimeString(),
       };
 
@@ -195,8 +144,6 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
           return conv;
         })
       );
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -245,7 +192,7 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
                   </label>
                   <Select
                     value={selectedApi}
-                    onValueChange={(value: "graph" | "statescheme" | null) => {
+                    onValueChange={(value: ApiType | null) => {
                       if (value) setSelectedApi(value);
                     }}
                     disabled={isLoading}
