@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChatSidebar } from "~/components/chat-sidebar";
 import { ChatMessage } from "~/components/chat-message";
 import { ChatInput } from "~/components/chat-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { cn } from "~/lib/utils";
 
 interface Message {
@@ -39,6 +40,7 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
     conversations[0]?.id || "1"
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedApi, setSelectedApi] = useState<"graph" | "statescheme">("graph");
 
   const selectedConversation = conversations.find((c) => c.id === selectedId);
 
@@ -96,8 +98,9 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
 
     // Call LangGraph API
     try {
-      console.log("Calling API with:", { hello: content });
-      const response = await fetch("/api/graph", {
+      const apiEndpoint = selectedApi === "graph" ? "/api/graph" : "/api/statescheme";
+      console.log(`Calling ${apiEndpoint} with:`, { hello: content });
+      const response = await fetch(apiEndpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -118,10 +121,20 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
 
       if (data.success && data.result) {
         const result = data.result;
+        let contentText = "";
+
+        if (selectedApi === "graph") {
+          // first-graph 결과
+          contentText = `**결과 (first-graph):**\n- hello: ${result.hello}\n- isProcessed: ${result.isProcessed}`;
+        } else {
+          // statescheme 결과
+          contentText = `**결과 (statescheme):**\n- bye: ${result.bye}`;
+        }
+
         const aiMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: "assistant",
-          content: `**결과:**\n- hello: ${result.hello}\n- isProcessed: ${result.isProcessed}`,
+          content: contentText,
           timestamp: new Date().toLocaleTimeString(),
         };
 
@@ -224,7 +237,33 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
                 </div>
               )}
             </div>
-            <ChatInput onSend={handleSend} disabled={isLoading} />
+            <div className="bg-background border-t">
+              <div className="mx-auto max-w-3xl p-4">
+                <div className="flex items-center gap-4 mb-2">
+                  <label className="text-sm font-medium text-foreground">
+                    API 선택:
+                  </label>
+                  <Select
+                    value={selectedApi}
+                    onValueChange={(value: "graph" | "statescheme" | null) => {
+                      if (value) setSelectedApi(value);
+                    }}
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger className="w-[200px]">
+                      <SelectValue>
+                        {selectedApi === "graph" ? "First Graph" : "State Schema"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="graph">First Graph</SelectItem>
+                      <SelectItem value="statescheme">State Schema</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <ChatInput onSend={handleSend} disabled={isLoading} />
+              </div>
+            </div>
           </>
         ) : (
           <div className="flex h-full items-center justify-center">
