@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 
-export type ApiType = "graph" | "statescheme";
+export type ApiType = "graph" | "statescheme" | "reducer";
 
 interface ApiResponse {
     success: boolean;
@@ -13,6 +13,7 @@ interface ApiResponse {
         hello?: string;
         isProcessed?: boolean;
         bye?: string;
+        messages?: string[];
     };
     error?: string;
     message?: string;
@@ -33,17 +34,29 @@ export function useLangGraphApi(): UseLangGraphApiReturn {
         setIsLoading(true);
 
         try {
-            const apiEndpoint = apiType === "graph" ? "/api/graph" : "/api/statescheme";
-            console.log(`Calling ${apiEndpoint} with:`, { hello: content });
+            let apiEndpoint: string;
+            let requestBody: Record<string, unknown>;
+
+            if (apiType === "graph") {
+                apiEndpoint = "/api/graph";
+                requestBody = { hello: content };
+            } else if (apiType === "statescheme") {
+                apiEndpoint = "/api/statescheme";
+                requestBody = { hello: content };
+            } else {
+                // reducer
+                apiEndpoint = "/api/reducer";
+                requestBody = { messages: [content] };
+            }
+
+            console.log(`Calling ${apiEndpoint} with:`, requestBody);
 
             const response = await fetch(apiEndpoint, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({
-                    hello: content,
-                }),
+                body: JSON.stringify(requestBody),
             });
 
             console.log("API Response status:", response.status);
@@ -84,9 +97,13 @@ export function formatApiResponse(result: ApiResponse["result"], apiType: ApiTyp
     if (apiType === "graph") {
         // first-graph 결과
         return `**결과 (first-graph):**\n- hello: ${result.hello}\n- isProcessed: ${result.isProcessed}`;
-    } else {
+    } else if (apiType === "statescheme") {
         // statescheme 결과
         return `**결과 (statescheme):**\n- bye: ${result.bye}`;
+    } else {
+        // reducer 결과
+        const messagesList = result.messages?.map((msg, idx) => `${idx + 1}. ${msg}`).join("\n") || "없음";
+        return `**결과 (reducer):**\n- messages (${result.messages?.length || 0}개):\n${messagesList}`;
     }
 }
 

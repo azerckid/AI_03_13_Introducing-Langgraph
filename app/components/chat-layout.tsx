@@ -199,12 +199,17 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
                   >
                     <SelectTrigger className="w-[200px]">
                       <SelectValue>
-                        {selectedApi === "graph" ? "First Graph" : "State Schema"}
+                        {selectedApi === "graph"
+                          ? "First Graph"
+                          : selectedApi === "statescheme"
+                            ? "State Schema"
+                            : "Reducer"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="graph">First Graph</SelectItem>
                       <SelectItem value="statescheme">State Schema</SelectItem>
+                      <SelectItem value="reducer">Reducer</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

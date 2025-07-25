@@ -4,4 +4,5 @@ export default [
     index("routes/home.tsx"),
     route("api/graph", "routes/api.graph.ts"),
     route("api/statescheme", "routes/api.statescheme.ts"),
+    route("api/reducer", "routes/api.reducer.ts"),
 ] satisfies RouteConfig;
