@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 
-export type ApiType = "graph" | "statescheme" | "reducer";
+export type ApiType = "graph" | "statescheme" | "reducer" | "caching";
 
 interface ApiResponse {
     success: boolean;
@@ -14,6 +14,7 @@ interface ApiResponse {
         isProcessed?: boolean;
         bye?: string;
         messages?: string[];
+        time?: string;
     };
     error?: string;
     message?: string;
@@ -43,10 +44,13 @@ export function useLangGraphApi(): UseLangGraphApiReturn {
             } else if (apiType === "statescheme") {
                 apiEndpoint = "/api/statescheme";
                 requestBody = { hello: content };
-            } else {
-                // reducer
+            } else if (apiType === "reducer") {
                 apiEndpoint = "/api/reducer";
                 requestBody = { messages: [content] };
+            } else {
+                // caching
+                apiEndpoint = "/api/caching";
+                requestBody = {}; // 빈 객체 (time은 선택적)
             }
 
             console.log(`Calling ${apiEndpoint} with:`, requestBody);
@@ -100,10 +104,13 @@ export function formatApiResponse(result: ApiResponse["result"], apiType: ApiTyp
     } else if (apiType === "statescheme") {
         // statescheme 결과
         return `**결과 (statescheme):**\n- bye: ${result.bye}`;
-    } else {
+    } else if (apiType === "reducer") {
         // reducer 결과
         const messagesList = result.messages?.map((msg, idx) => `${idx + 1}. ${msg}`).join("\n") || "없음";
         return `**결과 (reducer):**\n- messages (${result.messages?.length || 0}개):\n${messagesList}`;
+    } else {
+        // caching 결과
+        return `**결과 (caching):**\n- time: ${result.time}\n\n**참고:**\n- node_two가 캐시되면 동일한 시간이 반환됩니다\n- 현재 버전에서는 cachePolicy가 지원되지 않을 수 있습니다`;
     }
 }
 

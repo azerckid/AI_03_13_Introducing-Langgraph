@@ -203,13 +203,16 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
                           ? "First Graph"
                           : selectedApi === "statescheme"
                             ? "State Schema"
-                            : "Reducer"}
+                            : selectedApi === "reducer"
+                              ? "Reducer"
+                              : "Caching"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="graph">First Graph</SelectItem>
                       <SelectItem value="statescheme">State Schema</SelectItem>
                       <SelectItem value="reducer">Reducer</SelectItem>
+                      <SelectItem value="caching">Caching</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

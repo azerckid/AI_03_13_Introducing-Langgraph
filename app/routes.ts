@@ -5,4 +5,5 @@ export default [
     route("api/graph", "routes/api.graph.ts"),
     route("api/statescheme", "routes/api.statescheme.ts"),
     route("api/reducer", "routes/api.reducer.ts"),
+    route("api/caching", "routes/api.caching.ts"),
 ] satisfies RouteConfig;
