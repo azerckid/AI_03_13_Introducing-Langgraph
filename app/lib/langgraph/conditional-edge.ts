@@ -78,7 +78,7 @@ function nodeFour(state: typeof StateAnnotation.State): Partial<typeof StateAnno
  */
 function routeFunction(state: typeof StateAnnotation.State): string {
     console.log("routeFunction 호출 - path:", state.path);
-    
+
     // path 값에 따라 다음 노드 결정
     if (state.path === "path_a") {
         return "node_two";
