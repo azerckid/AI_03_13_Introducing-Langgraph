@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 
-export type ApiType = "graph" | "statescheme" | "reducer" | "caching";
+export type ApiType = "graph" | "statescheme" | "reducer" | "caching" | "conditional-edge";
 
 interface ApiResponse {
     success: boolean;
@@ -15,6 +15,8 @@ interface ApiResponse {
         bye?: string;
         messages?: string[];
         time?: string;
+        path?: string;
+        message?: string;
     };
     error?: string;
     message?: string;
@@ -47,10 +49,15 @@ export function useLangGraphApi(): UseLangGraphApiReturn {
             } else if (apiType === "reducer") {
                 apiEndpoint = "/api/reducer";
                 requestBody = { messages: [content] };
-            } else {
-                // caching
+            } else if (apiType === "caching") {
                 apiEndpoint = "/api/caching";
                 requestBody = {}; // 빈 객체 (time은 선택적)
+            } else {
+                // conditional-edge
+                // 입력값이 "path_a" 또는 "path_b"인지 확인
+                const path = content.toLowerCase().includes("path_b") ? "path_b" : "path_a";
+                apiEndpoint = "/api/conditional-edge";
+                requestBody = { path };
             }
 
             console.log(`Calling ${apiEndpoint} with:`, requestBody);
@@ -108,9 +115,15 @@ export function formatApiResponse(result: ApiResponse["result"], apiType: ApiTyp
         // reducer 결과
         const messagesList = result.messages?.map((msg, idx) => `${idx + 1}. ${msg}`).join("\n") || "없음";
         return `**결과 (reducer):**\n- messages (${result.messages?.length || 0}개):\n${messagesList}`;
-    } else {
+    } else if (apiType === "caching") {
         // caching 결과
         return `**결과 (caching):**\n- time: ${result.time}\n\n**참고:**\n- node_two가 캐시되면 동일한 시간이 반환됩니다\n- 현재 버전에서는 cachePolicy가 지원되지 않을 수 있습니다`;
+    } else {
+        // conditional-edge 결과
+        const pathInfo = result.path === "path_a" 
+            ? "node_one → node_two → node_four"
+            : "node_one → node_three → node_four";
+        return `**결과 (conditional-edge):**\n- path: ${result.path}\n- 경로: ${pathInfo}\n- message: ${result.message}`;
     }
 }
 

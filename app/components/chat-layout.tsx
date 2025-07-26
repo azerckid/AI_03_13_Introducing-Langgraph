@@ -205,7 +205,9 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
                             ? "State Schema"
                             : selectedApi === "reducer"
                               ? "Reducer"
-                              : "Caching"}
+                              : selectedApi === "caching"
+                                ? "Caching"
+                                : "Conditional Edge"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -213,6 +215,7 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
                       <SelectItem value="statescheme">State Schema</SelectItem>
                       <SelectItem value="reducer">Reducer</SelectItem>
                       <SelectItem value="caching">Caching</SelectItem>
+                      <SelectItem value="conditional-edge">Conditional Edge</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
