@@ -14,6 +14,7 @@
  */
 
 import { StateGraph, START, END, Annotation, MemorySaver } from "@langchain/langgraph";
+import { InMemoryCache } from "@langchain/langgraph-checkpoint";
 
 /**
  * State 타입 정의
@@ -56,38 +57,47 @@ function nodeThree(state: typeof StateAnnotation.State): Partial<typeof StateAnn
     return {};
 }
 
+// 그래프 인스턴스를 재사용하기 위해 모듈 레벨에서 생성
+// 캐시는 그래프 인스턴스에 연결되어 있으므로, 같은 인스턴스를 재사용해야 함
+let cachedGraph: ReturnType<typeof createCachingGraph> | null = null;
+
 /**
  * 그래프 생성 및 컴파일
  * node_two에 CachePolicy(ttl=20) 적용
  * InMemoryCache 사용
  */
 export function createCachingGraph() {
-    // MemorySaver를 checkpointer로 사용
-    // 참고: Node caching은 cachePolicy 옵션으로 설정되며,
-    // @langchain/langgraph-checkpoint의 InMemoryCache와 함께 사용됩니다.
-    // 현재 LangGraph.js 0.2.0 버전에서는 cachePolicy가 지원되지 않을 수 있습니다.
-    // 최신 버전으로 업그레이드하거나, @langchain/langgraph-checkpoint 패키지가 필요합니다.
+    // InMemoryCache를 사용하여 노드 캐싱 활성화
+    const cache = new InMemoryCache();
+
+    // MemorySaver를 checkpointer로 사용 (상태 지속성)
     const checkpointer = new MemorySaver();
 
     const graphBuilder = new StateGraph(StateAnnotation)
         .addNode("node_one", nodeOne)
         .addNode(
             "node_two",
-            nodeTwo
-            // 주의: cachePolicy 옵션은 현재 버전에서 지원되지 않을 수 있습니다.
-            // 최신 버전에서는 다음과 같이 설정할 수 있습니다:
-            // {
-            //     cachePolicy: {
-            //         ttl: 20, // 20초 동안 캐시 유지
-            //     },
-            // }
+            nodeTwo,
+            {
+                // CachePolicy 설정: 20초 TTL
+                // 같은 입력에 대해 20초 동안 캐시된 결과 재사용
+                cachePolicy: {
+                    ttl: 20, // 20초 동안 캐시 유지
+                    // keyFunc를 사용하여 캐시 키를 명시적으로 정의
+                    // node_one의 출력이 항상 {}이므로, 항상 같은 키를 사용
+                    keyFunc: () => "node_two_cache_key", // 고정된 캐시 키 사용
+                },
+            }
         )
         .addNode("node_three", nodeThree)
         .addEdge(START, "node_one")
         .addEdge("node_one", "node_two")
         .addEdge("node_two", "node_three")
         .addEdge("node_three", END)
-        .compile({ checkpointer }); // MemorySaver checkpointer 전달
+        .compile({
+            cache, // InMemoryCache 전달 (노드 캐싱)
+            checkpointer // MemorySaver checkpointer 전달 (상태 지속성)
+        });
 
     return graphBuilder;
 }
@@ -107,7 +117,11 @@ export function createCachingGraph() {
  * - 20초 이후 재호출: node_two가 다시 실행되어 새로운 시간 반환
  */
 export async function runCachingGraph(initialState: Partial<State> = {}): Promise<State> {
-    const graph = createCachingGraph();
+    // 그래프 인스턴스를 재사용하여 캐시가 유지되도록 함
+    if (!cachedGraph) {
+        cachedGraph = createCachingGraph();
+    }
+
     // MemorySaver checkpointer를 사용할 때는 thread_id가 필요합니다
     // 각 호출마다 고유한 thread_id를 사용하거나, 같은 thread_id를 사용하여 상태를 유지할 수 있습니다
     const config = {
@@ -115,7 +129,7 @@ export async function runCachingGraph(initialState: Partial<State> = {}): Promis
             thread_id: "caching-thread-1", // 고정된 thread_id 사용
         },
     };
-    const result = await graph.invoke(initialState, config);
+    const result = await cachedGraph.invoke(initialState, config);
     return result;
 }
 
