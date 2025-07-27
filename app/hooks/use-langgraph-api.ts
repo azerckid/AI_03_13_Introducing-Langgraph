@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 
-export type ApiType = "graph" | "statescheme" | "reducer" | "caching" | "conditional-edge";
+export type ApiType = "graph" | "statescheme" | "reducer" | "caching" | "conditional-edge" | "send-api";
 
 interface ApiResponse {
     success: boolean;
@@ -17,6 +17,9 @@ interface ApiResponse {
         time?: string;
         path?: string;
         message?: string;
+        tasks?: string[];
+        results?: string[];
+        finalResult?: string;
     };
     error?: string;
     message?: string;
@@ -52,12 +55,20 @@ export function useLangGraphApi(): UseLangGraphApiReturn {
             } else if (apiType === "caching") {
                 apiEndpoint = "/api/caching";
                 requestBody = {}; // 빈 객체 (time은 선택적)
-            } else {
+            } else if (apiType === "conditional-edge") {
                 // conditional-edge
                 // 입력값이 "path_a" 또는 "path_b"인지 확인
                 const path = content.toLowerCase().includes("path_b") ? "path_b" : "path_a";
                 apiEndpoint = "/api/conditional-edge";
                 requestBody = { path };
+            } else {
+                // send-api
+                // 입력값을 쉼표로 분리하여 tasks 배열 생성
+                const tasks = content.trim() 
+                    ? content.split(",").map(t => t.trim()).filter(t => t.length > 0)
+                    : undefined; // 빈 입력이면 undefined (orchestrator가 기본값 생성)
+                apiEndpoint = "/api/send-api";
+                requestBody = tasks ? { tasks } : {};
             }
 
             console.log(`Calling ${apiEndpoint} with:`, requestBody);
@@ -118,12 +129,17 @@ export function formatApiResponse(result: ApiResponse["result"], apiType: ApiTyp
     } else if (apiType === "caching") {
         // caching 결과
         return `**결과 (caching):**\n- time: ${result.time}\n\n**참고:**\n- node_two가 캐시되면 동일한 시간이 반환됩니다\n- 현재 버전에서는 cachePolicy가 지원되지 않을 수 있습니다`;
-    } else {
+    } else if (apiType === "conditional-edge") {
         // conditional-edge 결과
         const pathInfo = result.path === "path_a" 
             ? "node_one → node_two → node_four"
             : "node_one → node_three → node_four";
         return `**결과 (conditional-edge):**\n- path: ${result.path}\n- 경로: ${pathInfo}\n- message: ${result.message}`;
+    } else {
+        // send-api 결과
+        const tasksList = result.tasks?.join(", ") || "없음";
+        const resultsList = result.results?.map((r, idx) => `${idx + 1}. ${r}`).join("\n") || "없음";
+        return `**결과 (send-api):**\n- tasks (${result.tasks?.length || 0}개): ${tasksList}\n- results (${result.results?.length || 0}개):\n${resultsList}\n- finalResult:\n${result.finalResult || "없음"}`;
     }
 }
 
