@@ -209,7 +209,9 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
                                 ? "Caching"
                                 : selectedApi === "conditional-edge"
                                   ? "Conditional Edge"
-                                  : "Send API"}
+                                  : selectedApi === "send-api"
+                                    ? "Send API"
+                                    : "Command"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -219,6 +221,7 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
                       <SelectItem value="caching">Caching</SelectItem>
                       <SelectItem value="conditional-edge">Conditional Edge</SelectItem>
                       <SelectItem value="send-api">Send API</SelectItem>
+                      <SelectItem value="command">Command</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

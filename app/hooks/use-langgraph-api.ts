@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 
-export type ApiType = "graph" | "statescheme" | "reducer" | "caching" | "conditional-edge" | "send-api";
+export type ApiType = "graph" | "statescheme" | "reducer" | "caching" | "conditional-edge" | "send-api" | "command";
 
 interface ApiResponse {
     success: boolean;
@@ -20,6 +20,14 @@ interface ApiResponse {
         tasks?: string[];
         results?: string[];
         finalResult?: string;
+        text?: string;
+        approved?: boolean;
+    };
+    interrupted?: boolean;
+    interruptData?: {
+        question?: string;
+        text?: string;
+        options?: string[];
     };
     error?: string;
     message?: string;
@@ -61,7 +69,7 @@ export function useLangGraphApi(): UseLangGraphApiReturn {
                 const path = content.toLowerCase().includes("path_b") ? "path_b" : "path_a";
                 apiEndpoint = "/api/conditional-edge";
                 requestBody = { path };
-            } else {
+            } else if (apiType === "send-api") {
                 // send-api
                 // 입력값을 쉼표로 분리하여 tasks 배열 생성
                 const tasks = content.trim() 
@@ -69,6 +77,17 @@ export function useLangGraphApi(): UseLangGraphApiReturn {
                     : undefined; // 빈 입력이면 undefined (orchestrator가 기본값 생성)
                 apiEndpoint = "/api/send-api";
                 requestBody = tasks ? { tasks } : {};
+            } else {
+                // command
+                // 입력값이 "승인", "거부" 등이면 resume, 아니면 초기 실행
+                const lowerContent = content.toLowerCase().trim();
+                if (lowerContent === "승인" || lowerContent === "거부" || lowerContent === "yes" || lowerContent === "no") {
+                    apiEndpoint = "/api/command";
+                    requestBody = { resume: content };
+                } else {
+                    apiEndpoint = "/api/command";
+                    requestBody = { text: content };
+                }
             }
 
             console.log(`Calling ${apiEndpoint} with:`, requestBody);
@@ -135,11 +154,14 @@ export function formatApiResponse(result: ApiResponse["result"], apiType: ApiTyp
             ? "node_one → node_two → node_four"
             : "node_one → node_three → node_four";
         return `**결과 (conditional-edge):**\n- path: ${result.path}\n- 경로: ${pathInfo}\n- message: ${result.message}`;
-    } else {
+    } else if (apiType === "send-api") {
         // send-api 결과
         const tasksList = result.tasks?.join(", ") || "없음";
         const resultsList = result.results?.map((r, idx) => `${idx + 1}. ${r}`).join("\n") || "없음";
         return `**결과 (send-api):**\n- tasks (${result.tasks?.length || 0}개): ${tasksList}\n- results (${result.results?.length || 0}개):\n${resultsList}\n- finalResult:\n${result.finalResult || "없음"}`;
+    } else {
+        // command 결과
+        return `**결과 (command):**\n- text: ${result.text}\n- approved: ${result.approved}\n- finalResult: ${result.finalResult || "없음"}`;
     }
 }
 

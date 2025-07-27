@@ -8,4 +8,5 @@ export default [
     route("api/caching", "routes/api.caching.ts"),
     route("api/conditional-edge", "routes/api.conditional-edge.ts"),
     route("api/send-api", "routes/api.send-api.ts"),
+    route("api/command", "routes/api.command.ts"),
 ] satisfies RouteConfig;
