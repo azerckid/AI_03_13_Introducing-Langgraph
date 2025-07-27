@@ -98,8 +98,19 @@ export function ChatLayout({ initialConversations = [] }: ChatLayoutProps) {
     // Call LangGraph API
     const data = await callApi(content, selectedApi);
 
-    if (data.success && data.result) {
-      const contentText = formatApiResponse(data.result, selectedApi);
+    if (data.success) {
+      let contentText: string;
+
+      // Command API의 interrupt 처리
+      if (selectedApi === "command" && data.interrupted) {
+        const interruptInfo = data.interruptData || {};
+        contentText = `**인터럽트 발생**\n\n${interruptInfo.question || "승인하시겠습니까?"}\n\n- 텍스트: ${interruptInfo.text || data.result?.text || "없음"}\n- 옵션: ${interruptInfo.options?.join(", ") || "승인, 거부"}\n\n*"승인" 또는 "거부"를 입력하여 계속하세요.*`;
+      } else if (data.result) {
+        contentText = formatApiResponse(data.result, selectedApi);
+      } else {
+        contentText = data.message || "결과가 없습니다.";
+      }
+
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
