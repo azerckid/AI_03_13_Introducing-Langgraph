@@ -50,7 +50,19 @@ export async function action({ request }: Route.ActionArgs) {
         if (body.resume !== undefined) {
             // Command로 재개
             const resumeValue = body.resume;
-            const result = await resumeCommandGraph(resumeValue);
+            const threadId = body.threadId;
+            
+            if (!threadId) {
+                return new Response(
+                    JSON.stringify({ error: "Invalid input. 'threadId' field is required for resume." }),
+                    {
+                        status: 400,
+                        headers: { "Content-Type": "application/json" },
+                    }
+                );
+            }
+            
+            const result = await resumeCommandGraph(resumeValue, threadId);
             
             return new Response(
                 JSON.stringify({
@@ -78,43 +90,34 @@ export async function action({ request }: Route.ActionArgs) {
                 );
             }
             
-            try {
-                // Command 그래프 실행 (interrupt까지)
-                const result = await runCommandGraph({ text });
-                
+            // stream()을 사용하여 interrupt 감지
+            const result = await runCommandGraph({ text });
+            
+            if (result.interrupted) {
+                // interrupt 발생
                 return new Response(
                     JSON.stringify({
                         success: true,
-                        result,
-                        message: "Command graph executed successfully",
-                        interrupted: false,
+                        interrupted: true,
+                        message: "Graph execution interrupted. Please provide resume value.",
+                        interruptData: result.interruptData,
+                        state: result.state,
+                        threadId: result.threadId, // thread_id 반환
                     }),
                     {
                         status: 200,
                         headers: { "Content-Type": "application/json" },
                     }
                 );
-            } catch (error: unknown) {
-                // interrupt()가 발생한 경우
-                // LangGraph의 interrupt는 특별한 에러를 던집니다
-                // 실제로는 stream()을 사용하여 interrupt를 감지해야 하지만,
-                // 간단한 예제를 위해 에러를 처리합니다
-                
-                // interrupt 발생 시 상태 조회
-                const state = await getCommandGraphState();
-                
-                // interrupt 정보 추출 (실제 구현에서는 state.tasks에서 interrupt 정보 확인)
+            } else {
+                // 정상 완료
                 return new Response(
                     JSON.stringify({
                         success: true,
-                        interrupted: true,
-                        message: "Graph execution interrupted. Please provide resume value.",
-                        interruptData: {
-                            question: "이 텍스트를 승인하시겠습니까?",
-                            text: state.values?.text || text,
-                            options: ["승인", "거부"],
-                        },
-                        state: state.values,
+                        result: result.state,
+                        message: "Command graph executed successfully",
+                        interrupted: false,
+                        threadId: result.threadId,
                     }),
                     {
                         status: 200,

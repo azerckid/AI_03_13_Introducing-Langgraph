@@ -31,6 +31,7 @@ interface ApiResponse {
     };
     error?: string;
     message?: string;
+    threadId?: string;
 }
 
 interface UseLangGraphApiReturn {
@@ -43,6 +44,7 @@ interface UseLangGraphApiReturn {
  */
 export function useLangGraphApi(): UseLangGraphApiReturn {
     const [isLoading, setIsLoading] = useState(false);
+    const [commandThreadId, setCommandThreadId] = useState<string | null>(null);
 
     const callApi = async (content: string, apiType: ApiType): Promise<ApiResponse> => {
         setIsLoading(true);
@@ -81,9 +83,9 @@ export function useLangGraphApi(): UseLangGraphApiReturn {
                 // command
                 // 입력값이 "승인", "거부" 등이면 resume, 아니면 초기 실행
                 const lowerContent = content.toLowerCase().trim();
-                if (lowerContent === "승인" || lowerContent === "거부" || lowerContent === "yes" || lowerContent === "no") {
+                if ((lowerContent === "승인" || lowerContent === "거부" || lowerContent === "yes" || lowerContent === "no") && commandThreadId) {
                     apiEndpoint = "/api/command";
-                    requestBody = { resume: content };
+                    requestBody = { resume: content, threadId: commandThreadId };
                 } else {
                     apiEndpoint = "/api/command";
                     requestBody = { text: content };
@@ -108,6 +110,11 @@ export function useLangGraphApi(): UseLangGraphApiReturn {
 
             const data = await response.json();
             console.log("API Response data:", data);
+
+            // command API의 경우 threadId 저장
+            if (apiType === "command" && data.threadId) {
+                setCommandThreadId(data.threadId);
+            }
 
             return data;
         } catch (error) {
